@@ -82,4 +82,9 @@ public partial class PlaybackStartHandler
         Level = LogLevel.Debug,
         Message = "Language Failover: Setting subtitle stream to index {Index} for '{ItemName}'")]
     private partial void LogSettingSubtitle(int index, string? itemName);
+
+    [LoggerMessage(
+        Level = LogLevel.Debug,
+        Message = "Language Failover: The audio change dropped the subtitles of '{ItemName}', sending them again")]
+    private partial void LogSubtitlesLost(string? itemName);
 }
