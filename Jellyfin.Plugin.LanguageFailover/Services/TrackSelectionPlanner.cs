@@ -95,12 +95,14 @@ public static class TrackSelectionPlanner
     /// <param name="prefs">The effective preferences.</param>
     /// <param name="originalLanguage">The item's original language from its metadata, or null.</param>
     /// <param name="localizationManager">The localization manager, for ISO 639 matching.</param>
+    /// <param name="audioListFirst">Whether the audio list comes from a series override, which wins over the original version.</param>
     /// <returns>The plan.</returns>
     public static TrackSelectionPlan Plan(
         IReadOnlyList<MediaStream> streams,
         UserLanguagePreference prefs,
         string? originalLanguage,
-        ILocalizationManager localizationManager)
+        ILocalizationManager localizationManager,
+        bool audioListFirst = false)
     {
         var allStreams = streams;
         streams = LanguageHelper.WithoutCommentary(streams);
@@ -108,7 +110,12 @@ public static class TrackSelectionPlanner
         int? audioIndex = null;
         string? originalSignal = null;
 
-        if (prefs.PreferOriginalAudio)
+        if (audioListFirst)
+        {
+            audioIndex = LanguageHelper.SelectBestAudioStream(streams, prefs.AudioLanguages, localizationManager);
+        }
+
+        if (audioIndex is null && prefs.PreferOriginalAudio)
         {
             var original = LanguageHelper.SelectOriginalAudioStream(streams, originalLanguage, localizationManager);
             if (original is not null)
