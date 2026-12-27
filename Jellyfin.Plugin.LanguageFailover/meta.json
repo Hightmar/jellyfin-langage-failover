@@ -1,14 +1,14 @@
 {
     "category": "General",
-    "changelog": "Track changes no longer land on the wrong episode, and the plugin stops holding up Jellyfin at\nevery playback start. Which tracks get picked is unchanged.\n\n## 🐛 Fixed\n\n- **Track changes could land on the wrong item.** The plugin waits about two seconds before\n  switching tracks, so the client has time to start its player. If you skipped to the next\n  episode, stopped, or switched version in that window, the switch was applied to whatever was\n  playing by then. The plugin now checks the item is still playing before sending anything.\n- **Playback start no longer waits on the plugin.** Jellyfin held its answer to the client's\n  \"playback started\" report, and every other plugin's playback handler, for those two seconds.\n  The plugin now answers at once and switches tracks in the background, with the same timing.\n\n## ✨ Improved\n\n- **One log line per playback** instead of up to four:\n  `Language Failover: 'Title': audio #2 (jpn), subtitles off`. The details stay at Debug level.\n- **Configuration page**\n  - Series search looks in the selected user's libraries, not the admin's.\n  - A slow search can no longer overwrite the results of a newer one.\n  - \"Unsaved changes\" shows next to Save until you save.\n  - Preferences of deleted users are removed on save.\n\n## ⬆️ Upgrading\n\nNothing to do. Track selection and compatibility are unchanged (**Jellyfin 12.x**); 10.11\nservers stay on 1.2.0.1.\n\n## 🔧 Under the hood\n\n- Release zips carry a signed build provenance attestation:\n  `gh attestation verify language-failover_1.4.1.0.zip --repo Hightmar/jellyfin-langage-failover`\n- Hardened release pipeline, locked dependencies, CodeQL and workflow auditing.",
+    "changelog": "Subtitles no longer get lost when playback starts, and commentary tracks are no longer picked\nby mistake.\n\n## 🐛 Fixed\n\n- **Subtitles could disappear at playback start**, mostly in Jellyfin Web (#7). The plugin sent\n  its audio command even when the right track was already playing, which could reload the stream\n  and drop the subtitles. That command is now skipped (#8, thanks @Salih800).\n- **Subtitles are restored after a real audio change.** If changing the audio track makes the\n  client drop the subtitles, the plugin selects them again a few seconds later.\n- **Commentary tracks are no longer picked**, for audio or subtitles, unless the file has nothing\n  else. They are recognised from their title.\n- **Prefer original audio (VO)** now works even with both language lists empty.\n\n## ⬆️ Upgrading\n\nNothing to do. Works on **Jellyfin 12.x**; 10.11 servers stay on 1.2.0.1.",
     "description": "Per-user audio and subtitle language priority with fallback. Automatically selects the best audio and subtitle tracks based on an ordered language preference list, with per-series overrides.",
     "guid": "a5b6c7d8-1234-5678-9abc-def012345678",
     "name": "Language Failover",
     "overview": "Multi-language fallback for audio and subtitles",
     "owner": "Hightmar",
     "targetAbi": "12.0.0.0",
-    "timestamp": "2026-11-14T01:57:03Z",
-    "version": "1.4.1.0",
+    "timestamp": "2026-12-27T19:56:49Z",
+    "version": "1.4.2.0",
     "status": "Active",
     "autoUpdate": true,
     "imagePath": "jellyfin_langage_failover_cover.jpg"
