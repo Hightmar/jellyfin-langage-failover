@@ -9,6 +9,14 @@
     "imageUrl": "https://raw.githubusercontent.com/Hightmar/jellyfin-langage-failover/main/images/jellyfin_langage_failover_cover.jpg",
     "versions": [
       {
+        "version": "1.4.2.1",
+        "changelog": "## ✨ Changed\n\n- **A series override now wins over \"Prefer original audio (VO)\".** Set French on one series and it\n  plays in French, even with the original version preferred everywhere else. If the file has none\n  of the languages listed, the original version is used.\n\n## 🐛 Fixed\n\n- **Subtitles could still be lost after an audio change** on clients that reload the stream, such as\n  Android TV. The plugin now keeps checking while playback restarts.\n\n## ⬆️ Upgrading\n\nNothing to do, unless a series override lists audio languages you no longer want: it now applies\neven with \"Prefer original audio\" on. Works on **Jellyfin 12.x**; 10.11 servers stay on 1.2.0.1.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/Hightmar/jellyfin-langage-failover/releases/download/v1.4.2.1/language-failover_1.4.2.1.zip",
+        "checksum": "69d0e147c485d53b7a2354a9b97eb4cf",
+        "timestamp": "2026-12-27T20:19:22Z"
+      },
+      {
         "version": "1.4.2.0",
         "changelog": "Subtitles no longer get lost when playback starts, and commentary tracks are no longer picked\nby mistake.\n\n## 🐛 Fixed\n\n- **Subtitles could disappear at playback start**, mostly in Jellyfin Web (#7). The plugin sent\n  its audio command even when the right track was already playing, which could reload the stream\n  and drop the subtitles. That command is now skipped (#8, thanks @Salih800).\n- **Subtitles are restored after a real audio change.** If changing the audio track makes the\n  client drop the subtitles, the plugin selects them again a few seconds later.\n- **Commentary tracks are no longer picked**, for audio or subtitles, unless the file has nothing\n  else. They are recognised from their title.\n- **Prefer original audio (VO)** now works even with both language lists empty.\n\n## ⬆️ Upgrading\n\nNothing to do. Works on **Jellyfin 12.x**; 10.11 servers stay on 1.2.0.1.",
         "targetAbi": "12.0.0.0",

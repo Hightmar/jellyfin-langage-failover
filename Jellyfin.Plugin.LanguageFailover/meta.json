@@ -1,14 +1,14 @@
 {
     "category": "General",
-    "changelog": "Subtitles no longer get lost when playback starts, and commentary tracks are no longer picked\nby mistake.\n\n## 🐛 Fixed\n\n- **Subtitles could disappear at playback start**, mostly in Jellyfin Web (#7). The plugin sent\n  its audio command even when the right track was already playing, which could reload the stream\n  and drop the subtitles. That command is now skipped (#8, thanks @Salih800).\n- **Subtitles are restored after a real audio change.** If changing the audio track makes the\n  client drop the subtitles, the plugin selects them again a few seconds later.\n- **Commentary tracks are no longer picked**, for audio or subtitles, unless the file has nothing\n  else. They are recognised from their title.\n- **Prefer original audio (VO)** now works even with both language lists empty.\n\n## ⬆️ Upgrading\n\nNothing to do. Works on **Jellyfin 12.x**; 10.11 servers stay on 1.2.0.1.",
+    "changelog": "## ✨ Changed\n\n- **A series override now wins over \"Prefer original audio (VO)\".** Set French on one series and it\n  plays in French, even with the original version preferred everywhere else. If the file has none\n  of the languages listed, the original version is used.\n\n## 🐛 Fixed\n\n- **Subtitles could still be lost after an audio change** on clients that reload the stream, such as\n  Android TV. The plugin now keeps checking while playback restarts.\n\n## ⬆️ Upgrading\n\nNothing to do, unless a series override lists audio languages you no longer want: it now applies\neven with \"Prefer original audio\" on. Works on **Jellyfin 12.x**; 10.11 servers stay on 1.2.0.1.",
     "description": "Per-user audio and subtitle language priority with fallback. Automatically selects the best audio and subtitle tracks based on an ordered language preference list, with per-series overrides.",
     "guid": "a5b6c7d8-1234-5678-9abc-def012345678",
     "name": "Language Failover",
     "overview": "Multi-language fallback for audio and subtitles",
     "owner": "Hightmar",
     "targetAbi": "12.0.0.0",
-    "timestamp": "2026-12-27T19:56:49Z",
-    "version": "1.4.2.0",
+    "timestamp": "2026-12-27T20:19:22Z",
+    "version": "1.4.2.1",
     "status": "Active",
     "autoUpdate": true,
     "imagePath": "jellyfin_langage_failover_cover.jpg"
