@@ -145,6 +145,65 @@ public class TrackSelectionPlannerTests
         Assert.Equal(SubtitleAction.NoMatch, plan.Subtitle);
         Assert.Null(plan.SubtitleIndex);
     }
+
+    [Fact]
+    public void CommentaryIsNotTheOriginalVersion()
+    {
+        var plan = Plan(
+            new[] { Audio(1, "en", 6), Audio(2, "en", 2, "Commentary with the original cast") },
+            Prefs(preferOriginal: true),
+            originalLanguage: "en");
+
+        Assert.Equal(1, plan.AudioIndex);
+    }
+
+    [Theory]
+    [InlineData("Director's Commentary")]
+    [InlineData("Commentaires du réalisateur")]
+    [InlineData("Audiokommentar")]
+    [InlineData("Comentario del director")]
+    public void CommentaryTracksAreSkipped(string title)
+    {
+        var plan = Plan(
+            new[]
+            {
+                Audio(1, "en", 2, title), Audio(2, "en", 2),
+                Subtitle(3, "fr", title: title), Subtitle(4, "fr"),
+            },
+            Prefs(audio: new[] { "en" }, subtitles: new[] { "fr" }));
+
+        Assert.Equal(2, plan.AudioIndex);
+        Assert.Equal(4, plan.SubtitleIndex);
+    }
+
+    [Fact]
+    public void ALanguageOnlyPresentAsCommentaryIsNotSelected()
+    {
+        var plan = Plan(
+            new[] { Audio(1, "ja", 2), Audio(2, "en", 2, "Commentary") },
+            Prefs(audio: new[] { "en", "ja" }));
+
+        Assert.Equal(1, plan.AudioIndex);
+    }
+
+    [Fact]
+    public void CommentaryIsKeptWhenEveryTrackIsOne()
+    {
+        var plan = Plan(
+            new[] { Audio(1, "fr", 2, "French commentary"), Audio(2, "en", 2, "English commentary") },
+            Prefs(audio: new[] { "en" }));
+
+        Assert.Equal(2, plan.AudioIndex);
+    }
+
+    [Fact]
+    public void OriginalAudioAloneIsEnoughToAct()
+    {
+        Assert.True(TrackSelectionPlanner.HasPreferences(Prefs(preferOriginal: true)));
+        Assert.True(TrackSelectionPlanner.HasPreferences(Prefs(audio: new[] { "en" })));
+        Assert.True(TrackSelectionPlanner.HasPreferences(Prefs(subtitles: new[] { "en" })));
+        Assert.False(TrackSelectionPlanner.HasPreferences(Prefs()));
+    }
 }
 
 public class SeriesOverrideTests

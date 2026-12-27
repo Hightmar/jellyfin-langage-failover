@@ -23,6 +23,11 @@ public partial class PlaybackStartHandler : IEventConsumer<PlaybackStartEventArg
 
     private static readonly TimeSpan BetweenCommandsDelay = TimeSpan.FromMilliseconds(500);
 
+    /// <summary>
+    /// An audio change can reload the stream and drop the subtitles; these are the waits before each check.
+    /// </summary>
+    private static readonly TimeSpan[] SubtitleCheckDelays = { TimeSpan.FromSeconds(3), TimeSpan.FromSeconds(5) };
+
     private const int SubtitlesDisabledIndex = -1;
 
     private readonly ISessionManager _sessionManager;
@@ -44,6 +49,8 @@ public partial class PlaybackStartHandler : IEventConsumer<PlaybackStartEventArg
         _localizationManager = localizationManager;
         _logger = logger;
     }
+
+    internal Func<TimeSpan, Task> Wait { get; init; } = Task.Delay;
 
     /// <inheritdoc />
     public Task OnEvent(PlaybackStartEventArgs eventArgs)
@@ -130,7 +137,7 @@ public partial class PlaybackStartHandler : IEventConsumer<PlaybackStartEventArg
                 string.Join(", ", effectivePrefs.SubtitleLanguages));
         }
 
-        if (effectivePrefs.AudioLanguages.Count == 0 && effectivePrefs.SubtitleLanguages.Count == 0)
+        if (!TrackSelectionPlanner.HasPreferences(effectivePrefs))
         {
             return;
         }
@@ -173,7 +180,7 @@ public partial class PlaybackStartHandler : IEventConsumer<PlaybackStartEventArg
         _ = ApplyPlanAsync(plan, effectivePrefs, eventArgs.Session, eventArgs.Item.Id, eventArgs.Item.Name, eventArgs.MediaSourceId);
     }
 
-    private async Task ApplyPlanAsync(
+    internal async Task ApplyPlanAsync(
         TrackSelectionPlan plan,
         UserLanguagePreference prefs,
         SessionInfo session,
@@ -183,7 +190,7 @@ public partial class PlaybackStartHandler : IEventConsumer<PlaybackStartEventArg
     {
         try
         {
-            await Task.Delay(PlayerInitDelay).ConfigureAwait(false);
+            await Wait(PlayerInitDelay).ConfigureAwait(false);
 
             if (!IsStillPlaying(session, itemId, mediaSourceId))
             {
@@ -191,9 +198,10 @@ public partial class PlaybackStartHandler : IEventConsumer<PlaybackStartEventArg
                 return;
             }
 
-            await ApplyAudio(plan, prefs, session.Id, itemName, session.PlayState?.AudioStreamIndex).ConfigureAwait(false);
+            var subtitlesBefore = session.PlayState?.SubtitleStreamIndex;
+            var audioChanged = await ApplyAudio(plan, prefs, session.Id, itemName, session.PlayState?.AudioStreamIndex).ConfigureAwait(false);
 
-            await Task.Delay(BetweenCommandsDelay).ConfigureAwait(false);
+            await Wait(BetweenCommandsDelay).ConfigureAwait(false);
 
             if (!IsStillPlaying(session, itemId, mediaSourceId))
             {
@@ -208,10 +216,58 @@ public partial class PlaybackStartHandler : IEventConsumer<PlaybackStartEventArg
             {
                 LogApplied(itemName, audio ?? "unchanged", subtitles ?? "unchanged");
             }
+
+            if (audioChanged)
+            {
+                await RestoreLostSubtitles(plan, prefs, session, itemId, itemName, mediaSourceId, subtitlesBefore).ConfigureAwait(false);
+            }
         }
         catch (Exception ex)
         {
             LogUnhandledError(ex);
+        }
+    }
+
+    /// <summary>
+    /// Whether the session fell back from the planned subtitles. Any other track is taken as the viewer's choice.
+    /// </summary>
+    /// <param name="planned">The planned index, -1 for off.</param>
+    /// <param name="before">The index reported before any command was sent.</param>
+    /// <param name="reported">The index reported now.</param>
+    /// <returns>True when the subtitle command should be sent again.</returns>
+    public static bool SubtitlesWereLost(int planned, int? before, int? reported)
+    {
+        var now = reported ?? SubtitlesDisabledIndex;
+        return now != planned && (now == SubtitlesDisabledIndex || now == before);
+    }
+
+    private async Task RestoreLostSubtitles(
+        TrackSelectionPlan plan,
+        UserLanguagePreference prefs,
+        SessionInfo session,
+        Guid itemId,
+        string? itemName,
+        string? mediaSourceId,
+        int? subtitlesBefore)
+    {
+        var planned = plan.Subtitle == SubtitleAction.Disable ? SubtitlesDisabledIndex : plan.SubtitleIndex;
+        if (planned is null)
+        {
+            return;
+        }
+
+        foreach (var delay in SubtitleCheckDelays)
+        {
+            await Wait(delay).ConfigureAwait(false);
+
+            if (!IsStillPlaying(session, itemId, mediaSourceId)
+                || !SubtitlesWereLost(planned.Value, subtitlesBefore, session.PlayState?.SubtitleStreamIndex))
+            {
+                return;
+            }
+
+            LogSubtitlesLost(itemName);
+            await ApplySubtitles(plan, prefs, session.Id, itemName).ConfigureAwait(false);
         }
     }
 
@@ -242,7 +298,7 @@ public partial class PlaybackStartHandler : IEventConsumer<PlaybackStartEventArg
         return (audio, subtitles);
     }
 
-    internal async Task ApplyAudio(TrackSelectionPlan plan, UserLanguagePreference prefs, string sessionId, string? itemName, int? currentAudioIndex)
+    internal async Task<bool> ApplyAudio(TrackSelectionPlan plan, UserLanguagePreference prefs, string sessionId, string? itemName, int? currentAudioIndex)
     {
         if (plan.AudioIndex is not int index)
         {
@@ -251,13 +307,13 @@ public partial class PlaybackStartHandler : IEventConsumer<PlaybackStartEventArg
                 LogNoAudioSelected(itemName, string.Join(", ", prefs.AudioLanguages), plan.AudioLanguage ?? "unknown");
             }
 
-            return;
+            return false;
         }
 
         // A redundant command can reopen an HLS stream and race the subtitle command.
         if (index == currentAudioIndex)
         {
-            return;
+            return false;
         }
 
         if (plan.OriginalSignal is not null)
@@ -268,6 +324,7 @@ public partial class PlaybackStartHandler : IEventConsumer<PlaybackStartEventArg
         LogSettingAudio(index, plan.AudioLanguage ?? "unknown", itemName);
 
         await SendStreamIndexCommand(GeneralCommandType.SetAudioStreamIndex, index, sessionId).ConfigureAwait(false);
+        return true;
     }
 
     private async Task ApplySubtitles(TrackSelectionPlan plan, UserLanguagePreference prefs, string sessionId, string? itemName)

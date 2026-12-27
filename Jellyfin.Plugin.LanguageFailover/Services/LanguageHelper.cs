@@ -48,6 +48,24 @@ public static class LanguageHelper
         @"\b(?:full|dialogues?|dialogs?|complete)\b",
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
+    private static readonly Regex CommentaryRegex = new(
+        @"\b(?:commentar(?:y|ies)|commentaires?|comentarios?|\w*kommentare?|commento)\b",
+        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    /// <summary>
+    /// Leaves out the tracks titled as commentary, unless every track of that type is one.
+    /// </summary>
+    /// <param name="streams">All media streams for the item.</param>
+    /// <returns>The streams worth selecting.</returns>
+    public static IReadOnlyList<MediaStream> WithoutCommentary(IReadOnlyList<MediaStream> streams)
+    {
+        var typesWithRegularTracks = streams.Where(s => !IsCommentary(s)).Select(s => s.Type).ToHashSet();
+        return streams.Where(s => !IsCommentary(s) || !typesWithRegularTracks.Contains(s.Type)).ToList();
+    }
+
+    private static bool IsCommentary(MediaStream stream)
+        => !string.IsNullOrEmpty(stream.Title) && CommentaryRegex.IsMatch(stream.Title);
+
     /// <summary>
     /// Determines whether a subtitle stream is "forced".
     /// Many media files do not set the container forced disposition flag and instead

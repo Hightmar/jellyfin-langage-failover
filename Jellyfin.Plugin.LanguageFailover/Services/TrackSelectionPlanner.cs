@@ -81,6 +81,14 @@ public static class TrackSelectionPlanner
     }
 
     /// <summary>
+    /// Whether the preferences ask for anything at all.
+    /// </summary>
+    /// <param name="prefs">The effective preferences.</param>
+    /// <returns>False when there is nothing to select.</returns>
+    public static bool HasPreferences(UserLanguagePreference prefs)
+        => prefs.PreferOriginalAudio || prefs.AudioLanguages.Count > 0 || prefs.SubtitleLanguages.Count > 0;
+
+    /// <summary>
     /// Plans the audio and subtitle selection for one item.
     /// </summary>
     /// <param name="streams">All media streams of the played source.</param>
@@ -94,6 +102,9 @@ public static class TrackSelectionPlanner
         string? originalLanguage,
         ILocalizationManager localizationManager)
     {
+        var allStreams = streams;
+        streams = LanguageHelper.WithoutCommentary(streams);
+
         int? audioIndex = null;
         string? originalSignal = null;
 
@@ -114,7 +125,7 @@ public static class TrackSelectionPlanner
 
         // With no audio command the client plays its default track, so decide subtitles against that.
         var audioLanguage = audioIndex is null
-            ? LanguageHelper.GetDefaultAudioLanguage(streams)
+            ? LanguageHelper.GetDefaultAudioLanguage(allStreams)
             : streams.FirstOrDefault(s => s.Index == audioIndex.Value)?.Language;
 
         var (subtitle, subtitleIndex) = PlanSubtitles(streams, prefs, audioLanguage, localizationManager);
