@@ -62,6 +62,14 @@ public class PlaybackSubtitleTests
     }
 
     [Fact]
+    public async Task AlwaysSendsTheAudioToAndroidTv()
+    {
+        var commands = await Play(currentAudio: 2, reportedSubtitles: new int?[] { 3 }, client: "Jellyfin for Android TV");
+
+        Assert.Equal(new[] { GeneralCommandType.SetAudioStreamIndex, GeneralCommandType.SetSubtitleStreamIndex }, commands);
+    }
+
+    [Fact]
     public async Task DoesNotResendOnceAnotherItemPlays()
     {
         var commands = await Play(currentAudio: 1, reportedSubtitles: new int?[] { null, null }, moveOn: true);
@@ -69,12 +77,13 @@ public class PlaybackSubtitleTests
         Assert.Equal(new[] { GeneralCommandType.SetAudioStreamIndex, GeneralCommandType.SetSubtitleStreamIndex }, commands);
     }
 
-    private static async Task<GeneralCommandType[]> Play(int currentAudio, int?[] reportedSubtitles, bool moveOn = false, bool stoppedAtFirstCheck = false)
+    private static async Task<GeneralCommandType[]> Play(int currentAudio, int?[] reportedSubtitles, bool moveOn = false, bool stoppedAtFirstCheck = false, string client = "Jellyfin Web")
     {
         var sessionManager = DispatchProxy.Create<ISessionManager, PlaybackAudioTests.RecordingSessionManager>();
         var session = new SessionInfo(sessionManager, NullLogger.Instance)
         {
             Id = "session",
+            Client = client,
             NowPlayingItem = new BaseItemDto { Id = Item },
         };
         session.PlayState.AudioStreamIndex = currentAudio;
