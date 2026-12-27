@@ -170,6 +170,30 @@ test('move up, move down and remove reorder the list', async () => {
     assert.equal(controlsFor(list).select.options.length, 2, 'the removed code is offered again');
 });
 
+test('a dragged language takes the place of the one it is dropped on', async () => {
+    await boot();
+    const list = $('#audioLangList');
+    addLanguages(list, ['fr', 'en', 'ja']);
+
+    const drag = (from, to) => {
+        const chips = list.querySelectorAll('.lf-chip');
+        const fire = (el, type) => {
+            const e = new window.Event(type, { bubbles: true, cancelable: true });
+            e.dataTransfer = { setData() {} };
+            el.dispatchEvent(e);
+        };
+        fire(chips[from], 'dragstart');
+        fire(chips[to], 'drop');
+    };
+
+    drag(0, 2);
+    assert.deepEqual(codesIn(list), ['en', 'ja', 'fr']);
+    drag(0, 1);
+    assert.deepEqual(codesIn(list), ['ja', 'en', 'fr']);
+    drag(2, 0);
+    assert.deepEqual(codesIn(list), ['fr', 'ja', 'en']);
+});
+
 test('the audio and subtitle lists are independent', async () => {
     await boot();
 

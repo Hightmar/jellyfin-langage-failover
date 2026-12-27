@@ -151,7 +151,11 @@ public static class TrackSelectionPlanner
             return (SubtitleAction.None, null);
         }
 
-        if (LanguageHelper.AudioMakesSubtitlesRedundant(streams, prefs.SubtitleLanguages, audioLanguage, localizationManager))
+        var candidates = prefs.PreferNonForcedSubtitles
+            ? LanguageHelper.WithoutForcedWhenCompleteExists(streams, prefs.SubtitleLanguages, localizationManager)
+            : streams;
+
+        if (LanguageHelper.AudioMakesSubtitlesRedundant(candidates, prefs.SubtitleLanguages, audioLanguage, localizationManager))
         {
             if (prefs.PreferForcedWhenAudioMatches)
             {
@@ -166,7 +170,7 @@ public static class TrackSelectionPlanner
         }
 
         var best = LanguageHelper.SelectBestSubtitleStream(
-            streams,
+            candidates,
             prefs.SubtitleLanguages,
             prefs.PreferNonForcedSubtitles,
             localizationManager);
