@@ -200,7 +200,12 @@ public partial class PlaybackStartHandler : IEventConsumer<PlaybackStartEventArg
             }
 
             var subtitlesBefore = session.PlayState?.SubtitleStreamIndex;
-            var audioChanged = await ApplyAudio(plan, prefs, session.Id, itemName, session.PlayState?.AudioStreamIndex).ConfigureAwait(false);
+
+            // Android TV first reports the track its player picked, then switches to the server default.
+            var currentAudio = session.Client?.Contains("Android TV", StringComparison.OrdinalIgnoreCase) == true
+                ? null
+                : session.PlayState?.AudioStreamIndex;
+            var audioChanged = await ApplyAudio(plan, prefs, session.Id, itemName, currentAudio).ConfigureAwait(false);
 
             await Wait(BetweenCommandsDelay).ConfigureAwait(false);
 
