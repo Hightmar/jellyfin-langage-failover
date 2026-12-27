@@ -36,6 +36,16 @@ public class PlaybackSubtitleTests
     }
 
     [Fact]
+    public async Task KeepsCheckingThroughALateStopReport()
+    {
+        var commands = await Play(currentAudio: 1, reportedSubtitles: new int?[] { null, -1, 3 }, stoppedAtFirstCheck: true);
+
+        Assert.Equal(
+            new[] { GeneralCommandType.SetAudioStreamIndex, GeneralCommandType.SetSubtitleStreamIndex, GeneralCommandType.SetSubtitleStreamIndex },
+            commands);
+    }
+
+    [Fact]
     public async Task DoesNotResendSubtitlesThatHeld()
     {
         var commands = await Play(currentAudio: 1, reportedSubtitles: new int?[] { 3, null });
@@ -59,7 +69,7 @@ public class PlaybackSubtitleTests
         Assert.Equal(new[] { GeneralCommandType.SetAudioStreamIndex, GeneralCommandType.SetSubtitleStreamIndex }, commands);
     }
 
-    private static async Task<GeneralCommandType[]> Play(int currentAudio, int?[] reportedSubtitles, bool moveOn = false)
+    private static async Task<GeneralCommandType[]> Play(int currentAudio, int?[] reportedSubtitles, bool moveOn = false, bool stoppedAtFirstCheck = false)
     {
         var sessionManager = DispatchProxy.Create<ISessionManager, PlaybackAudioTests.RecordingSessionManager>();
         var session = new SessionInfo(sessionManager, NullLogger.Instance)
@@ -79,6 +89,11 @@ public class PlaybackSubtitleTests
                 if (check >= 0)
                 {
                     session.PlayState.SubtitleStreamIndex = reportedSubtitles[check];
+                    if (stoppedAtFirstCheck)
+                    {
+                        session.NowPlayingItem = check == 0 ? null : new BaseItemDto { Id = Item };
+                    }
+
                     if (moveOn)
                     {
                         session.NowPlayingItem = new BaseItemDto { Id = Guid.NewGuid() };

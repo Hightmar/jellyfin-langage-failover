@@ -147,6 +147,34 @@ public class TrackSelectionPlannerTests
     }
 
     [Fact]
+    public void AnAudioOverrideWinsOverTheOriginalVersion()
+    {
+        var plan = TrackSelectionPlanner.Plan(
+            new[] { Audio(1, "en"), Audio(2, "fr") },
+            Prefs(audio: new[] { "fr" }, preferOriginal: true),
+            "en",
+            _loc,
+            audioListFirst: true);
+
+        Assert.Equal(2, plan.AudioIndex);
+        Assert.Null(plan.OriginalSignal);
+    }
+
+    [Fact]
+    public void TheOriginalVersionPlaysWhenTheOverrideLanguageIsMissing()
+    {
+        var plan = TrackSelectionPlanner.Plan(
+            new[] { Audio(1, "de"), Audio(2, "en") },
+            Prefs(audio: new[] { "fr" }, preferOriginal: true),
+            "en",
+            _loc,
+            audioListFirst: true);
+
+        Assert.Equal(2, plan.AudioIndex);
+        Assert.NotNull(plan.OriginalSignal);
+    }
+
+    [Fact]
     public void CommentaryIsNotTheOriginalVersion()
     {
         var plan = Plan(

@@ -20,7 +20,7 @@ Jellyfin only supports a single default audio/subtitle language per user. This p
 - **Forced subtitles when audio matches your language** — Optional toggle: instead of disabling subtitles when audio is already in your language, keep forced subtitles on to translate foreign dialog or signage.
 - **Forced subtitle fallback** — Prefers complete (non-forced) subtitles, but falls back to forced subtitles when they're the only option available. Forced tracks are recognised from both the container forced flag **and** the track title (e.g. *Forced*, *Forcé*, *Forzado*, or an anime signs track however it is named — *Signs*, *Signs Only*, *Signs & Songs*, *S&S*), so a forced track stays correctly classified even when the media file leaves the forced flag unset — while titles such as *Non-Forced* are never misread as forced.
 - **Commentary tracks skipped** — Audio and subtitle tracks titled as commentary are never picked, unless the file has nothing else.
-- **Per-series overrides** — Override language preferences for specific series. For example, keep your global preferences but force a specific anime to always play with its original audio.
+- **Per-series overrides** — Override language preferences for specific series. An audio override also wins over *Prefer original audio*, which then only applies when the file has none of the listed languages. For example, keep your global preferences but force a specific anime to always play with its original audio.
 - **Per-user configuration** — Each user has independent language preferences and series overrides.
 - **Works with all clients** — Web, Android, iOS, TV apps, Kodi — commands are sent via WebSocket so any client that supports `GeneralCommand` will respond.
 - **Automatic per-episode** — No need to manually re-select tracks between episodes. The plugin fires on every `PlaybackStart` event.
@@ -31,7 +31,7 @@ Jellyfin only supports a single default audio/subtitle language per user. This p
 2. It looks up the user's configured language priorities
 3. If the item is a TV episode, it checks for series-specific overrides
 4. It analyzes all available audio/subtitle streams on the media file
-5. **Audio selection**: if "Prefer original audio" is on and the original version can be identified (container flag, Original/VO title, or the item's original language from its metadata), it wins; otherwise the highest-priority language match wins (surround preferred over stereo within the same language)
+5. **Audio selection**: a series override with audio languages comes first. Otherwise, if "Prefer original audio" is on and the original version can be identified (container flag, Original/VO title, or the item's original language from its metadata), it wins; otherwise the highest-priority language match wins (surround preferred over stereo within the same language)
 6. **Subtitle selection**: the audio language is compared against your subtitle priority list. If the audio ranks at least as highly as the best subtitle language actually present on the file, subtitles are disabled — or switched to forced, when "Show forced subtitles when audio matches" is on. Otherwise the best subtitle track in your priority order is selected
 7. It sends `SetAudioStreamIndex` / `SetSubtitleStreamIndex` commands to the client. If changing the audio made the client drop the subtitles, it sends the subtitle command again
 

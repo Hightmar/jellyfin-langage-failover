@@ -26,7 +26,7 @@ public partial class PlaybackStartHandler : IEventConsumer<PlaybackStartEventArg
     /// <summary>
     /// An audio change can reload the stream and drop the subtitles; these are the waits before each check.
     /// </summary>
-    private static readonly TimeSpan[] SubtitleCheckDelays = { TimeSpan.FromSeconds(3), TimeSpan.FromSeconds(5) };
+    private static readonly TimeSpan[] SubtitleCheckDelays = { TimeSpan.FromSeconds(3), TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(5) };
 
     private const int SubtitlesDisabledIndex = -1;
 
@@ -173,7 +173,8 @@ public partial class PlaybackStartHandler : IEventConsumer<PlaybackStartEventArg
             streams,
             effectivePrefs,
             eventArgs.Item.GetInheritedOriginalLanguage(),
-            _localizationManager);
+            _localizationManager,
+            audioListFirst: seriesOverride?.AudioLanguages.Count > 0);
 
         // Jellyfin awaits each consumer while the client's playback report waits for its response,
         // so the delayed part runs detached.
@@ -259,6 +260,12 @@ public partial class PlaybackStartHandler : IEventConsumer<PlaybackStartEventArg
         foreach (var delay in SubtitleCheckDelays)
         {
             await Wait(delay).ConfigureAwait(false);
+
+            // The stop report of the reloaded stream can arrive after the new one started.
+            if (session.NowPlayingItem is null)
+            {
+                continue;
+            }
 
             if (!IsStillPlaying(session, itemId, mediaSourceId)
                 || !SubtitlesWereLost(planned.Value, subtitlesBefore, session.PlayState?.SubtitleStreamIndex))
