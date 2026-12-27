@@ -183,7 +183,7 @@ function setupListDragDrop(listEl) {
 
         const codes = getCodesFromList(listEl);
         const moved = codes.splice(fromIdx, 1)[0];
-        codes.splice(fromIdx < toIdx ? toIdx - 1 : toIdx, 0, moved);
+        codes.splice(toIdx, 0, moved);
 
         renderPair(listEl, codes);
         setDirty(true);

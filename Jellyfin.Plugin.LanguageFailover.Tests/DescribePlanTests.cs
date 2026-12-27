@@ -6,6 +6,15 @@ namespace Jellyfin.Plugin.LanguageFailover.Tests;
 public class DescribePlanTests
 {
     [Fact]
+    public void SaysWhenTheAudioWasAlreadyPlaying()
+    {
+        var plan = new TrackSelectionPlan(1, "fra", null, SubtitleAction.Select, 7);
+
+        Assert.Equal("#1 (fra), already playing", PlaybackStartHandler.Describe(plan, audioSent: false).Audio);
+        Assert.Equal("#1 (fra)", PlaybackStartHandler.Describe(plan).Audio);
+    }
+
+    [Fact]
     public void DescribesBothTracks()
     {
         var plan = new TrackSelectionPlan(2, "jpn", null, SubtitleAction.Select, 5);

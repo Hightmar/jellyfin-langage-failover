@@ -147,6 +147,28 @@ public class TrackSelectionPlannerTests
     }
 
     [Fact]
+    public void CompleteSubtitlesBeatForcedOnesInABetterLanguage()
+    {
+        var streams = new[] { Audio(1, "ja"), Subtitle(2, "en", title: "Signs"), Subtitle(3, "fr") };
+        var prefs = Prefs(audio: new[] { "ja" }, subtitles: new[] { "en", "fr" });
+
+        Assert.Equal(3, Plan(streams, prefs).SubtitleIndex);
+
+        prefs.PreferNonForcedSubtitles = false;
+        Assert.Equal(2, Plan(streams, prefs).SubtitleIndex);
+    }
+
+    [Fact]
+    public void ForcedSubtitlesInABetterLanguageDoNotBringBackTheOnesTheAudioCovers()
+    {
+        var plan = Plan(
+            new[] { Audio(1, "fr"), Subtitle(2, "en", isForced: true), Subtitle(3, "fr") },
+            Prefs(audio: new[] { "fr" }, subtitles: new[] { "en", "fr" }));
+
+        Assert.Equal(SubtitleAction.Disable, plan.Subtitle);
+    }
+
+    [Fact]
     public void AnAudioOverrideWinsOverTheOriginalVersion()
     {
         var plan = TrackSelectionPlanner.Plan(

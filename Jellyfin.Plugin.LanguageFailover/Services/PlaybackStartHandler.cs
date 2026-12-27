@@ -217,7 +217,7 @@ public partial class PlaybackStartHandler : IEventConsumer<PlaybackStartEventArg
 
             await ApplySubtitles(plan, prefs, session.Id, itemName).ConfigureAwait(false);
 
-            var (audio, subtitles) = Describe(plan);
+            var (audio, subtitles) = Describe(plan, audioChanged);
             if ((audio is not null || subtitles is not null) && _logger.IsEnabled(LogLevel.Information))
             {
                 LogApplied(itemName, audio ?? "unchanged", subtitles ?? "unchanged");
@@ -287,8 +287,9 @@ public partial class PlaybackStartHandler : IEventConsumer<PlaybackStartEventArg
     /// Describes what a plan changes, for the one log line written per playback.
     /// </summary>
     /// <param name="plan">The plan.</param>
+    /// <param name="audioSent">Whether the audio command was sent, false when the track was already playing.</param>
     /// <returns>The audio and subtitle changes, each null when that track is left alone.</returns>
-    public static (string? Audio, string? Subtitles) Describe(TrackSelectionPlan plan)
+    public static (string? Audio, string? Subtitles) Describe(TrackSelectionPlan plan, bool audioSent = true)
     {
         string? audio = null;
         if (plan.AudioIndex is int audioIndex)
@@ -297,6 +298,11 @@ public partial class PlaybackStartHandler : IEventConsumer<PlaybackStartEventArg
             audio = plan.OriginalSignal is null
                 ? $"#{audioIndex} ({language})"
                 : $"#{audioIndex} ({language}, original via {plan.OriginalSignal})";
+
+            if (!audioSent)
+            {
+                audio += ", already playing";
+            }
         }
 
         var subtitles = plan.Subtitle switch

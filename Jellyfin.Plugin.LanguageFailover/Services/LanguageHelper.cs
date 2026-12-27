@@ -63,6 +63,22 @@ public static class LanguageHelper
         return streams.Where(s => !IsCommentary(s) || !typesWithRegularTracks.Contains(s.Type)).ToList();
     }
 
+    /// <summary>
+    /// Leaves out forced subtitles when a complete track exists in any preferred language.
+    /// </summary>
+    /// <param name="streams">All media streams for the item.</param>
+    /// <param name="preferredLanguages">Ordered subtitle language codes.</param>
+    /// <param name="localizationManager">The localization manager.</param>
+    /// <returns>The streams to choose subtitles from.</returns>
+    public static IReadOnlyList<MediaStream> WithoutForcedWhenCompleteExists(
+        IReadOnlyList<MediaStream> streams,
+        IList<string> preferredLanguages,
+        ILocalizationManager localizationManager)
+    {
+        var others = streams.Where(s => s.Type != MediaStreamType.Subtitle || !IsForcedSubtitle(s)).ToList();
+        return BestAvailableSubtitlePriority(others, preferredLanguages, localizationManager) is null ? streams : others;
+    }
+
     private static bool IsCommentary(MediaStream stream)
         => !string.IsNullOrEmpty(stream.Title) && CommentaryRegex.IsMatch(stream.Title);
 
